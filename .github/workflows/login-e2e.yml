@@ -30,6 +30,9 @@ jobs:
           java-version: "21"
           cache: maven
 
+      - name: Maven settings (Central mirror first, against HTTP 429)
+        run: mkdir -p ~/.m2 && cp ci/maven-settings.xml ~/.m2/settings.xml
+
       - name: Build provider jar
         run: mvn -B --no-transfer-progress -DskipTests package
 
