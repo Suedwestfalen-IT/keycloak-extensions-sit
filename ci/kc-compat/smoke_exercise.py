@@ -187,7 +187,8 @@ def main():
             call("PUT", r + "/users/%s/groups/%s" % (uid, g), token=t())
     check("create test groups and user", setup_user)
 
-    for pid in [pid for spi, pid in expected if spi == "protocol-mapper"]:
+    # OIDC mappers only: SAML mappers are covered by the registration check above.
+    for pid in [pid for spi, pid in expected if spi == "protocol-mapper" and "saml" not in pid]:
         def protocol_mapper(pid=pid):
             call("POST", r + "/clients", {
                 "clientId": client_id, "publicClient": True, "directAccessGrantsEnabled": True,
