@@ -2,7 +2,6 @@ package nrw.sit.keycloak;
 
 import org.junit.jupiter.api.Test;
 import org.keycloak.authentication.AuthenticatorFactory;
-import org.keycloak.authentication.RequiredActionFactory;
 import org.keycloak.broker.provider.IdentityProviderMapper;
 import org.keycloak.protocol.ProtocolMapper;
 import org.keycloak.provider.ProviderFactory;
@@ -30,11 +29,6 @@ class ServiceRegistrationTest {
     @Test
     void authenticatorFactories() throws Exception {
         assertRegistered(AuthenticatorFactory.class, 6);
-    }
-
-    @Test
-    void requiredActionFactories() throws Exception {
-        assertRegistered(RequiredActionFactory.class, 1);
     }
 
     @Test

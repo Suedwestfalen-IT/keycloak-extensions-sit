@@ -31,11 +31,10 @@ Built with Claude.
 
 ### Required Actions
 
-| Provider ID | Display Name | Purpose |
-|---|---|---|
-| `sit-webauthn-register-passwordless` | SIT: Webauthn Register Passwordless (attestation optional) | Passwordless WebAuthn registration that keeps the strict attestation verifiers but also accepts `fmt: none`. Lets the realm policy stay on `direct` (which preserves the real AAGUID) without breaking registration on devices whose platform authenticator cannot produce an attestation statement. |
+Moved to [keycloak-override-extensions-sit](https://github.com/Suedwestfalen-IT/keycloak-override-extensions-sit)
+in 2.0.0 (`sit-webauthn-register-passwordless`, attestation optional), together with the
+overrides of built-in required actions.
 
-services/src/main/java/org/keycloak/authentication/requiredactions/WebAuthnRegister.java
 ---
 
 ## Tests
@@ -465,103 +464,6 @@ to the password form means it sent no ticket (check `chrome://net-export`, look 
 
 ---
 
-## WebAuthn registration with optional attestation
-
-### The problem
-
-Keycloak builds its webauthn4j verifier list in
-`WebAuthnRegister#createWebAuthnRegistrationManager`. The `NoneAttestationStatementVerifier`
-is added **only** when the realm's attestation conveyance preference is `none` or unset:
-
-```java
-if (attestationPreference == null
-        || Constants.DEFAULT_WEBAUTHN_POLICY_NOT_SPECIFIED.equals(attestationPreference)
-        || AttestationConveyancePreference.NONE.getValue().equals(attestationPreference)) {
-    verifiers.add(new NoneAttestationStatementVerifier());
-}
-```
-
-With `direct` or `indirect` the list is strict, and an authenticator that returns
-`fmt: none` produces:
-
-```
-AttestationVerifier is not configured to handle the supplied AttestationStatement format 'none'
-```
-
-This is not a client defect. Windows Hello only emits a `tpm` statement when the machine can
-obtain an AIK certificate from Microsoft's cloud CA; where that fails, the credential is still
-TPM-backed, device-bound and user-verified, but carries no attestation statement. Registration
-then fails for reasons the user cannot influence.
-
-Switching the policy to `none` is not a workaround: the browser also replaces the AAGUID with
-`00000000-0000-0000-0000-000000000000`, so authenticator identification is lost as well.
-
-### What this provider changes
-
-`SitWebAuthnPasswordlessRegister` overrides exactly one method and registers the none verifier
-in addition to the strict list. Everything else - certificate path validation against the
-truststore, self-attestation handling, TPM and packed verification - stays as upstream.
-
-| Policy `attestation` | Built-in action | This provider |
-|---|---|---|
-| `none` / not specified | registers, AAGUID zeroed | same |
-| `direct` / `indirect`, attestation present | registers, attestation verified | same |
-| `direct` / `indirect`, `fmt: none` | **fails** | registers, real AAGUID preserved |
-
-### Scope and reversibility
-
-Attestation exists only during registration. The authenticator, the credential provider and the
-stored credential are untouched, so:
-
-- Login runs through the built-in `WebAuthnPasswordlessAuthenticator` as before.
-- Credentials are written by the built-in `WebAuthnPasswordlessCredentialProvider` in the
-  standard format and are indistinguishable from ones created by the built-in action.
-- Removing the JAR does not invalidate any credential.
-
-Keycloak records the format in the credential (`attestationStatementFormat` in the credential
-data), so fleet coverage can be measured after the fact - which devices delivered `tpm` and
-which delivered `none`.
-
-### Limitation: acceptable AAGUIDs
-
-If the WebAuthn policy defines acceptable AAGUIDs, Keycloak rejects `fmt: none` in
-`checkAcceptedAuthenticator`, a private method that runs *after* verification:
-
-```java
-if (NoneAttestationStatement.FORMAT.equals(response.getAttestationObject().getFormat())) {
-    throw new WebAuthnException("Acceptable AAGUIDs require an attestation format other than 'none'.");
-}
-```
-
-That check cannot be overridden without copying the whole `processAction` method, which is not
-worth the maintenance cost. **Leave the AAGUID list empty when using this provider**; the
-provider logs a warning at registration time if it is not. Restricting authenticator models and
-tolerating missing attestation are mutually exclusive in current Keycloak.
-
-### Choosing a provider ID
-
-Two factories are shipped; enable exactly one in
-`META-INF/services/org.keycloak.authentication.RequiredActionFactory`.
-
-`SitWebAuthnPasswordlessRegisterFactory` (default, ID `sit-webauthn-register-passwordless`)
-adds a separate entry under *Authentication -> Required actions*. An admin assigns it instead
-of the built-in one. The "Add passkey" button in the account console calls the built-in ID and
-therefore keeps the strict behaviour.
-
-`SitWebAuthnPasswordlessRegisterOverrideFactory` reuses the built-in ID
-`webauthn-register-passwordless` with `order() = 100`, so Keycloak prefers it wherever the
-built-in action is referenced - account console included - with no configuration change and no
-database migration. In exchange it depends on undocumented behaviour and should be reviewed on
-every major upgrade.
-
-### Applying the same pattern to 2FA
-
-For the two-factor WebAuthn policy, extend `WebAuthnRegister` and `WebAuthnRegisterFactory`
-instead of the passwordless variants; the overridden method is identical.
-
-
----
-
 ## Build
 
 **Requirements:** Docker
@@ -606,6 +508,14 @@ RUN /opt/keycloak/bin/kc.sh build
 ---
 
 ## Changelog
+
+### 2.0.0
+
+* **Breaking:** the required action `sit-webauthn-register-passwordless` (WebAuthn passwordless
+  registration with optional attestation) moved to
+  [keycloak-override-extensions-sit](https://github.com/Suedwestfalen-IT/keycloak-override-extensions-sit),
+  which keeps the provider ID. Deploy that jar alongside this one if a realm uses the action;
+  without it Keycloak no longer offers the action.
 
 ### 1.8.2
 
