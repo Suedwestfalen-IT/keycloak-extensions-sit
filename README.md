@@ -607,6 +607,13 @@ RUN /opt/keycloak/bin/kc.sh build
 
 ## Changelog
 
+### 1.8.2
+
+* Built and tested against Keycloak 26.8.3 (default `keycloak.version`). No functional changes;
+  the 1.8.1 jar also runs on 26.8.3.
+* CI: Maven Central mirror first to avoid HTTP 429 on runners; the compatibility check now also
+  expects `sit-saml-filtered-group-mapper`.
+
 ### 1.8.1
 
 * `sit-saml-filtered-group-mapper`: without matching groups the attribute is now sent without
