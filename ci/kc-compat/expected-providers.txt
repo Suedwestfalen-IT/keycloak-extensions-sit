@@ -10,3 +10,4 @@ identity-provider-mapper  sit-oidc-group-idp-mapper
 protocol-mapper           sit-oidc-filtered-group-claim-mapper
 authenticator             sit-auth-username-password-form
 authenticator             sit-auth-spnego-button
+protocol-mapper           sit-saml-filtered-group-mapper

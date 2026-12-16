@@ -47,7 +47,7 @@ through the `provided` dependencies.
 ```bash
 ./run_tests.sh                              # via Docker, same .env as build_jar.sh
 ./run_tests.sh -Dtest=IdpGroupMapperTest    # single class
-mvn test -Dkeycloak.version=26.8.1          # local Maven/JDK 17+
+mvn test -Dkeycloak.version=26.8.3          # local Maven/JDK 17+
 ```
 
 `build_jar.sh` and the image build keep using `-DskipTests`; the test code is compiled there
@@ -568,7 +568,7 @@ instead of the passwordless variants; the overridden method is identical.
 
 ```bash
 # Build for a specific Keycloak version
-KC_VERSION=26.8.1 ./build_jar.sh
+KC_VERSION=26.8.3 ./build_jar.sh
 
 # Or via environment / .env file
 cp .env.sample .env   # edit KC_VERSION, VERSION, etc.
@@ -580,7 +580,7 @@ Output: `dist/keycloak-extensions-sit-v<VERSION>-kc<KC_VERSION>.jar`
 **Without Docker (plain Maven):**
 
 ```bash
-mvn clean package -Dkeycloak.version=26.8.1
+mvn clean package -Dkeycloak.version=26.8.3
 ```
 
 **Behind a proxy:** Copy `settings.xml.sample` to `settings.xml` and adjust the proxy host/port. `build_jar.sh` picks it up automatically if present.
@@ -606,6 +606,13 @@ RUN /opt/keycloak/bin/kc.sh build
 ---
 
 ## Changelog
+
+### 1.8.2
+
+* Built and tested against Keycloak 26.8.3 (default `keycloak.version`). No functional changes;
+  the 1.8.1 jar also runs on 26.8.3.
+* CI: Maven Central mirror first to avoid HTTP 429 on runners; the compatibility check now also
+  expects `sit-saml-filtered-group-mapper`.
 
 ### 1.8.1
 
@@ -700,7 +707,7 @@ rather than the container image, so the check needs no Docker and runs locally t
 
 ```bash
 ci/kc-compat/run-all.sh                 # newest release vs. pom baseline
-ci/kc-compat/run-all.sh 26.8.2 26.8.1   # explicit versions
+ci/kc-compat/run-all.sh 26.8.4 26.8.3   # explicit versions
 OLD_JAR=dist/my.jar ci/kc-compat/run-all.sh   # use the jar that is actually deployed
 ```
 

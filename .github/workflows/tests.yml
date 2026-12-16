@@ -24,6 +24,9 @@ jobs:
           java-version: "17"
           cache: maven
 
+      - name: Maven settings (Central mirror first, against HTTP 429)
+        run: mkdir -p ~/.m2 && cp ci/maven-settings.xml ~/.m2/settings.xml
+
       - name: Build and run unit tests
         run: |
           set -o pipefail

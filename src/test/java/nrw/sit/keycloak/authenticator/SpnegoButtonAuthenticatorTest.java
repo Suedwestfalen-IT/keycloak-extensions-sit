@@ -176,15 +176,14 @@ class SpnegoButtonAuthenticatorTest {
 
         authenticator.authenticate(context);
 
-        // flow reset (statuses and notes gone) BEFORE siblings are skipped and the marker is written
+        // flow reset (user, statuses and notes gone; Keycloak 26.8.3+ does it in one
+        // resetAuthentication call) BEFORE siblings are skipped and the marker is written
         InOrder order = inOrder(authSession);
-        order.verify(authSession).clearExecutionStatus();
-        order.verify(authSession).clearAuthNotes();
+        order.verify(authSession).resetAuthentication();
         order.verify(authSession).setAuthNote(AuthenticationProcessor.CURRENT_FLOW_PATH, "authenticate");
         order.verify(authSession).setExecutionStatus("cookie-exec-id", ExecutionStatus.ATTEMPTED);
         order.verify(authSession).setExecutionStatus("forms-exec-id", ExecutionStatus.ATTEMPTED);
         order.verify(authSession).setAuthNote(SpnegoButtonAuthenticator.REQUESTED_NOTE, "true");
-        verify(authSession).setAuthenticatedUser(null);
         verify(authSession, never()).setExecutionStatus(eq("krb-exec-id"), any());
 
         ArgumentCaptor<Response> captor = ArgumentCaptor.forClass(Response.class);
@@ -331,7 +330,7 @@ class SpnegoButtonAuthenticatorTest {
 
         authenticator.authenticate(context);
 
-        verify(authSession, never()).clearExecutionStatus();
+        verify(authSession, never()).resetAuthentication();
         verify(authSession, never()).setAuthNote(SpnegoButtonAuthenticator.REQUESTED_NOTE, "true");
         verify(context, never()).challenge(any());
         verify(context).attempted();
@@ -348,7 +347,7 @@ class SpnegoButtonAuthenticatorTest {
 
         authenticator.authenticate(context);
 
-        verify(authSession, never()).clearExecutionStatus();
+        verify(authSession, never()).resetAuthentication();
         verify(authSession, never()).setExecutionStatus(anyString(), any());
         verify(authSession, never()).setAuthNote(SpnegoButtonAuthenticator.REQUESTED_NOTE, "true");
         verify(context, never()).challenge(any());
