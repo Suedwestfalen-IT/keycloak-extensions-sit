@@ -32,8 +32,9 @@ Built with Claude.
 ### Required Actions
 
 Moved to [keycloak-override-extensions-sit](https://github.com/Suedwestfalen-IT/keycloak-override-extensions-sit)
-in 2.0.0 (`sit-webauthn-register-passwordless`, attestation optional), together with the
-overrides of built-in required actions.
+in 2.0.0, together with the overrides of built-in required actions. Since override 2.0.0 the
+passkey registration with optional attestation is registered as `sit-webauthn-passwordless`;
+the old ID `sit-webauthn-register-passwordless` no longer exists (see Upgrade below).
 
 ---
 
@@ -514,8 +515,16 @@ RUN /opt/keycloak/bin/kc.sh build
 * **Breaking:** the required action `sit-webauthn-register-passwordless` (WebAuthn passwordless
   registration with optional attestation) moved to
   [keycloak-override-extensions-sit](https://github.com/Suedwestfalen-IT/keycloak-override-extensions-sit),
-  which keeps the provider ID. Deploy that jar alongside this one if a realm uses the action;
-  without it Keycloak no longer offers the action.
+  Deploy that jar alongside this one if a realm uses the action; without it Keycloak no longer
+  offers the action.
+* **Upgrade note:** override 1.0.0 kept the ID, but override **2.0.0 renamed it** to
+  `sit-webauthn-passwordless`. A realm that still has `sit-webauthn-register-passwordless`
+  registered and enabled keeps working for normal logins (Keycloak only logs a warning), but a
+  user who has the old action pending, an execute-actions e-mail with it, or a client that sends
+  `kc_action=sit-webauthn-register-passwordless` ends in an error page. Before deploying:
+  register `sit-webauthn-passwordless`, **disable** the old entry (a disabled action is skipped
+  instead of failing), move pending user actions and `kc_action` callers to the new ID, then
+  delete the old entry. Existing passkey credentials are unaffected.
 
 ### 1.8.2
 
